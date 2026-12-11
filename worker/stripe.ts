@@ -2,6 +2,8 @@ import type { Entitlement } from "../src/lib/pro-types";
 import type { Env } from "./types";
 
 const STRIPE_VERSION = "2025-08-27.basil";
+/** Stripe normally answers in well under a second; a buyer should not wait longer than this for an answer either way. */
+const STRIPE_TIMEOUT_MS = 8000;
 export const SESSION_ID_RE = /^cs_(?:live|test)_[A-Za-z0-9]{10,200}$/;
 
 export interface StripeResult<T = any> { ok: boolean; status: number; data: T }
@@ -18,11 +20,18 @@ export async function stripeGet(env: Env, path: string, query: Array<[string, st
   if (!env.STRIPE_SECRET_KEY) return { ok: false, status: 503, data: { error: { message: "Stripe is not configured." } } };
   const url = new URL(stripeBase(env) + path);
   for (const [k, v] of query) url.searchParams.append(k, v);
-  const res = await fetch(url.href, {
-    method: "GET",
-    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": STRIPE_VERSION, Accept: "application/json" },
-    signal: AbortSignal.timeout(15000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url.href, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": STRIPE_VERSION, Accept: "application/json" },
+      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    });
+  } catch (err) {
+    // Timeout or network failure: report "unavailable" to the caller instead of throwing (an uncaught throw is a Cloudflare 1101 page).
+    console.error("stripe fetch failed", path, err instanceof Error ? err.name : String(err));
+    return { ok: false, status: 503, data: { error: { message: "Stripe could not be reached." } } };
+  }
   let data: any = null;
   try { data = await res.json(); } catch { /* non-JSON error body */ }
   return { ok: res.ok, status: res.status, data };

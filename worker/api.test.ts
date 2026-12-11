@@ -14,6 +14,7 @@ let stripeStatusOverride: number | null;
 let expandDenied: boolean;
 let listResult: any[];
 let brevoFail: boolean;
+let stripeUnreachable: boolean;
 
 const paidSession = (over: Record<string, unknown> = {}) => ({
   object: "checkout.session", id: SID, mode: "payment", status: "complete", payment_status: "paid", payment_link: "plink_ours",
@@ -42,10 +43,12 @@ beforeEach(() => {
   expandDenied = false;
   listResult = [];
   brevoFail = false;
+  stripeUnreachable = false;
   vi.stubGlobal("fetch", async (input: any, init?: any) => {
     const url = new URL(typeof input === "string" ? input : input.url);
     if (url.hostname === "api.stripe.com") {
       calls.stripe.push(url.pathname + url.search);
+      if (stripeUnreachable) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
       expect(init?.headers?.Authorization).toBe("Bearer rk_live_dummy");
       if (stripeStatusOverride) return new Response(JSON.stringify({ error: { message: "boom" } }), { status: stripeStatusOverride });
       const m = url.pathname.match(/^\/v1\/checkout\/sessions\/(cs_[A-Za-z0-9_]+)$/);
@@ -91,6 +94,23 @@ describe("health readiness", () => {
     const body = await (await get("/api/health", baseEnv({ STRIPE_SECRET_KEY: undefined }))).json() as any;
     expect(body).toMatchObject({ stripe: false, stripeKeySet: false });
     expect(calls.stripe).toHaveLength(0);
+  });
+});
+
+describe("Stripe unreachable (timeout or network failure)", () => {
+  it("answers 503 with reason unavailable instead of throwing", async () => {
+    stripeUnreachable = true;
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const path of [`/api/entitlement?session_id=${SID}`, `/api/pro-pack?session_id=${SID}`]) {
+      const res = await get(path);
+      expect(res.status).toBe(503);
+      expect((await res.json() as any).entitlement).toEqual({ active: false, reason: "unavailable" });
+    }
+    const mail = await post("/api/access-email", { session_id: SID });
+    expect(mail.status).toBe(503);
+    expect(calls.brevo).toHaveLength(0);
+    expect(((await (await get("/api/health")).json()) as any).stripe).toBe(false);
+    err.mockRestore();
   });
 });
 

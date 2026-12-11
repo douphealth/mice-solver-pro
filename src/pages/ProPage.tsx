@@ -58,8 +58,12 @@ export default function ProPage() {
 
   if (pro.status === "active") return <PageShell><ProWorkspace pro={pro} /></PageShell>;
 
-  // Never sell what the server can't yet unlock: the button appears only while purchase verification is available.
-  const buy = available === false ? (
+  // Never sell what the server can't yet unlock: the button appears only once the server says verification is available.
+  const buy = available === null ? (
+    <p className="inline-flex min-h-12 items-center gap-2 text-sm text-muted-foreground" role="status" data-testid="checkout-checking">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Checking that checkout is available...
+    </p>
+  ) : available === false ? (
     <div className="rounded-xl border border-dashed bg-secondary/60 p-4 text-sm leading-relaxed" role="status" data-testid="checkout-unavailable">
       <p className="font-semibold">Pro checkout is being finalised</p>
       <p className="mt-1 text-muted-foreground">We pause sales whenever we can't instantly confirm and unlock a purchase. Your free plan and tools are fully available now. Please check back soon.</p>
