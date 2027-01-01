@@ -73,9 +73,10 @@ export function GapGauge({ className = "" }: { className?: string }) {
       <rect x="156" y="22" width="120" height="76" rx="4" fill="hsl(152 30% 18%)" />
       <rect x="144" y="22" width="12" height="76" fill="hsl(41 94% 60%)" opacity="0.9" />
       <path d="M150 12 V108" stroke="hsl(33 90% 40%)" strokeWidth="1.5" strokeDasharray="3 3" />
-      <text x="290" y="52" fontSize="22" fontWeight="800" fill="hsl(152 48% 21%)" fontFamily="Fraunces, serif">¼ in</text>
-      <text x="290" y="72" fontSize="12" fill="hsl(152 14% 33%)" fontFamily="DM Sans, sans-serif">6 mm, a pencil's</text>
-      <text x="290" y="87" fontSize="12" fill="hsl(152 14% 33%)" fontFamily="DM Sans, sans-serif">width</text>
+      <text x="290" y="46" fontSize="22" fontWeight="800" fill="hsl(152 48% 21%)" fontFamily="Fraunces, serif">¼ in</text>
+      <text x="290" y="66" fontSize="12" fill="hsl(152 14% 33%)" fontFamily="DM Sans, sans-serif">6 mm, a</text>
+      <text x="290" y="80" fontSize="12" fill="hsl(152 14% 33%)" fontFamily="DM Sans, sans-serif">pencil's</text>
+      <text x="290" y="94" fontSize="12" fill="hsl(152 14% 33%)" fontFamily="DM Sans, sans-serif">width</text>
     </svg>
   );
 }
